@@ -14,61 +14,61 @@ A full-stack **Employee, Department & Project Management System** built with **N
 
 ## Project Structure
 
-```text
+```
 Employee-Management-System/
-├── .gitignore
-├── README.md
-├── Backend/
-│   ├── .env.example
-│   ├── package.json
-│   ├── seed.js
-│   ├── projectSeed.js
-│   ├── server.js
-│   ├── swagger.yaml
-│   └── src/
-│       ├── controllers/
-│       │   ├── authController.js
-│       │   ├── departmentController.js
-│       │   ├── employeeController.js
-│       │   └── projectController.js
-│       ├── db/
-│       │   └── db.js
-│       ├── middlewares/
-│       │   ├── authMiddleware.js
-│       │   └── roleMiddleware.js
-│       ├── models/
-│       │   ├── Department.js
-│       │   ├── Employee.js
-│       │   ├── Project.js
-│       │   └── User.js
-│       └── routes/
-│           ├── authRoutes.js
-│           ├── departmentRoutes.js
-│           ├── employeeRoutes.js
-│           └── projectRoutes.js
-└── Frontend/
-    ├── .env.example
-    ├── index.html
-    ├── package.json
-    ├── vite.config.js
-    └── src/
-        ├── api/
-        │   └── axios.js
-        ├── components/
-        │   ├── Navbar.jsx
-        │   ├── ProtectedRoute.jsx
-        │   └── StatusBadge.jsx
-        ├── context/
-        │   └── AuthContext.jsx
-        ├── pages/
-        │   ├── AdminPortal.jsx
-        │   ├── EmployeePortal.jsx
-        │   ├── LoginPage.jsx
-        │   ├── ManagerPortal.jsx
-        │   └── RegisterPage.jsx
-        ├── App.jsx
-        ├── index.css
-        └── main.jsx
+|-- .gitignore
+|-- README.md
+|-- Backend/
+|   |-- .env.example
+|   |-- package.json
+|   |-- seed.js
+|   |-- projectSeed.js
+|   |-- server.js
+|   |-- swagger.yaml
+|   \-- src/
+|       |-- controllers/
+|       |   |-- authController.js
+|       |   |-- departmentController.js
+|       |   |-- employeeController.js
+|       |   \-- projectController.js
+|       |-- db/
+|       |   \-- db.js
+|       |-- middlewares/
+|       |   |-- authMiddleware.js
+|       |   \-- roleMiddleware.js
+|       |-- models/
+|       |   |-- Department.js
+|       |   |-- Employee.js
+|       |   |-- Project.js
+|       |   \-- User.js
+|       \-- routes/
+|           |-- authRoutes.js
+|           |-- departmentRoutes.js
+|           |-- employeeRoutes.js
+|           \-- projectRoutes.js
+\-- Frontend/
+    |-- .env.example
+    |-- index.html
+    |-- package.json
+    |-- vite.config.js
+    \-- src/
+        |-- api/
+        |   \-- axios.js
+        |-- components/
+        |   |-- Navbar.jsx
+        |   |-- ProtectedRoute.jsx
+        |   \-- StatusBadge.jsx
+        |-- context/
+        |   \-- AuthContext.jsx
+        |-- pages/
+        |   |-- AdminPortal.jsx
+        |   |-- EmployeePortal.jsx
+        |   |-- LoginPage.jsx
+        |   |-- ManagerPortal.jsx
+        |   \-- RegisterPage.jsx
+        |-- App.jsx
+        |-- index.css
+        \-- main.jsx
 ```
 
 ---
@@ -150,9 +150,10 @@ Open **`http://localhost:5173`** in your browser.
 ### Role-Based Portal Routing
 
 When a user logs in, `LoginPage` / `ProtectedRoute` automatically directs them to their portal based on `user.role`:
-- **`admin`** → `/admin` (**Admin Portal**): Manage Employees, Departments, Projects, Project Managers, and Project Statuses.
-- **`manager`** → `/manager` (**Manager Portal**): View direct-report team, own department & profile, manage assigned projects' status, and add/remove direct reports on assigned projects.
-- **`employee`** → `/employee` (**Employee Portal**): View own profile, own department, and assigned projects with project detail view.
+
+- **`admin`** -> `/admin` (**Admin Portal**): Manage Employees, Departments, Projects, Project Managers, and Project Statuses.
+- **`manager`** -> `/manager` (**Manager Portal**): View direct-report team, own department & profile, manage assigned projects' status, and add/remove direct reports on assigned projects.
+- **`employee`** -> `/employee` (**Employee Portal**): View own profile, own department, and assigned projects with project detail view.
 
 ---
 
@@ -162,7 +163,7 @@ All seeded accounts share the default password: **`Password@123`**
 
 | Role | Name | Email | Employee ID | Department | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `admin` | System Admin | `admin@nityasolutions.in` | — | — | — |
+| `admin` | System Admin | `admin@nityasolutions.in` | - | - | - |
 | `manager` | Rahul Sharma | `rahul.sharma@nityasolutions.in` | `EMP001` | Engineering | Active |
 | `manager` | Priya Nair | `priya.nair@nityasolutions.in` | `EMP002` | Human Resources | Active |
 | `manager` | Vikram Reddy | `vikram.reddy@nityasolutions.in` | `EMP003` | Sales & Marketing | Active |
@@ -240,5 +241,3 @@ All seeded accounts share the default password: **`Password@123`**
 2. Open **`http://localhost:5000/api-docs`**.
 3. Call **`POST /api/auth/login`** with e.g. `admin@nityasolutions.in` and `Password@123`.
 4. Copy the `token`, click **Authorize** in Swagger UI, paste the token, and test any endpoint.
-#   e m p l o y e _ o r g a n i z a t i o n _ m a n a g e m e n t _ s y s t e m  
- 
