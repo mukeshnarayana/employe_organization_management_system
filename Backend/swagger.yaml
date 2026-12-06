@@ -1,0 +1,1725 @@
+openapi: 3.0.3
+info:
+  title: Employee & Organization Management System API
+  version: 1.0.0
+  description: >
+    REST API for managing authentication, roles (admin, manager, employee),
+    employees, and departments in an Employee & Organization Management System.
+
+servers:
+  - url: http://localhost:5000
+    description: Local development server
+
+tags:
+  - name: Authentication
+    description: Admin initial setup, employee self-registration, login, and profile retrieval
+  - name: Employees
+    description: Employee and manager management with role-based and record-level access control
+  - name: Departments
+    description: Department management and role-scoped viewing
+  - name: Projects
+    description: Project management, manager assignment, team management, and status tracking
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Validation failed
+
+    DepartmentSummary:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c01
+        name:
+          type: string
+          example: Engineering
+        description:
+          type: string
+          example: Core product engineering team
+
+    EmployeeSummary:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c02
+        employeeId:
+          type: string
+          example: EMP001
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Doe
+        email:
+          type: string
+          format: email
+          example: jane.doe@company.com
+        designation:
+          type: string
+          example: Engineering Manager
+
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c00
+        name:
+          type: string
+          example: Alice Admin
+        email:
+          type: string
+          format: email
+          example: admin@company.com
+        role:
+          type: string
+          enum: [admin, manager, employee]
+          example: admin
+        employee:
+          nullable: true
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/Employee'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Employee:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c02
+        employeeId:
+          type: string
+          example: EMP001
+        firstName:
+          type: string
+          example: John
+        lastName:
+          type: string
+          example: Smith
+        email:
+          type: string
+          format: email
+          example: john.smith@company.com
+        phone:
+          type: string
+          example: "+1-555-123-4567"
+        designation:
+          type: string
+          example: Software Engineer
+        department:
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/DepartmentSummary'
+        manager:
+          nullable: true
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/EmployeeSummary'
+        joiningDate:
+          type: string
+          format: date
+          example: "2024-06-01"
+        status:
+          type: string
+          enum: [Active, Inactive]
+          example: Active
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Department:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c01
+        name:
+          type: string
+          example: Engineering
+        description:
+          type: string
+          example: Builds and maintains core software systems
+        manager:
+          nullable: true
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/EmployeeSummary'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateAdminRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          example: Alice Admin
+        email:
+          type: string
+          format: email
+          example: admin@company.com
+        password:
+          type: string
+          minLength: 8
+          example: AdminPass123!
+
+    RegisterEmployeeRequest:
+      type: object
+      required: [email, password]
+      description: >
+        Links to an existing unlinked Employee by email/employeeId, or creates a new Employee
+        record when employee details are provided.
+      properties:
+        name:
+          type: string
+          example: John Smith
+        email:
+          type: string
+          format: email
+          example: john.smith@company.com
+        password:
+          type: string
+          minLength: 8
+          example: EmployeePass123!
+        employeeId:
+          type: string
+          example: EMP002
+        firstName:
+          type: string
+          minLength: 2
+          example: John
+        lastName:
+          type: string
+          minLength: 1
+          example: Smith
+        phone:
+          type: string
+          example: "+1-555-234-5678"
+        designation:
+          type: string
+          example: Software Engineer
+        department:
+          type: string
+          description: Existing Department ObjectId
+          example: 665f1a2b3c4d5e6f7a8b9c01
+        manager:
+          type: string
+          nullable: true
+          description: Existing Manager Employee ObjectId (optional)
+          example: 665f1a2b3c4d5e6f7a8b9c02
+        joiningDate:
+          type: string
+          format: date
+          example: "2025-01-15"
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@company.com
+        password:
+          type: string
+          example: AdminPass123!
+
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    CreateEmployeeRequest:
+      type: object
+      required:
+        - employeeId
+        - firstName
+        - lastName
+        - email
+        - designation
+        - department
+        - joiningDate
+      properties:
+        employeeId:
+          type: string
+          example: EMP001
+        firstName:
+          type: string
+          minLength: 2
+          example: Jane
+        lastName:
+          type: string
+          minLength: 1
+          example: Doe
+        email:
+          type: string
+          format: email
+          example: jane.doe@company.com
+        phone:
+          type: string
+          example: "+1-555-987-6543"
+        designation:
+          type: string
+          example: Engineering Manager
+        department:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c01
+        manager:
+          type: string
+          nullable: true
+          example: null
+        joiningDate:
+          type: string
+          format: date
+          example: "2024-03-01"
+        status:
+          type: string
+          enum: [Active, Inactive]
+          default: Active
+        role:
+          type: string
+          enum: [employee, manager]
+          default: employee
+          description: Role assigned if password is provided to create a linked User account
+        password:
+          type: string
+          minLength: 8
+          description: Optional; provide to create a linked login account for this Employee or Manager
+          example: ManagerPass123!
+
+    UpdateEmployeeRequest:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        designation:
+          type: string
+        department:
+          type: string
+        manager:
+          type: string
+          nullable: true
+        joiningDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [Active, Inactive]
+        role:
+          type: string
+          enum: [employee, manager]
+
+    CreateDepartmentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: Engineering
+        description:
+          type: string
+          maxLength: 200
+          example: Software engineering and architecture team
+        manager:
+          type: string
+          nullable: true
+          description: Employee ObjectId belonging to this department
+          example: null
+
+    UpdateDepartmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Platform Engineering
+        description:
+          type: string
+          maxLength: 200
+        manager:
+          type: string
+          nullable: true
+          description: Employee ObjectId belonging to this department
+
+    Project:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c09
+        projectName:
+          type: string
+          example: HR Portal Modernization
+        projectCode:
+          type: string
+          example: PRJ001
+        description:
+          type: string
+          example: Upgrade internal employee onboarding workflows
+        startDate:
+          type: string
+          format: date
+          example: "2026-01-15"
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-06-30"
+        status:
+          type: string
+          enum: [Planning, Active, On Hold, Completed, Cancelled]
+          example: Planning
+        priority:
+          type: string
+          enum: [Low, Medium, High]
+          example: High
+        department:
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/DepartmentSummary'
+        manager:
+          nullable: true
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/EmployeeSummary'
+        teamMembers:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - $ref: '#/components/schemas/EmployeeSummary'
+        createdBy:
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/User'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateProjectRequest:
+      type: object
+      required: [projectName, projectCode, startDate, department]
+      properties:
+        projectName:
+          type: string
+          minLength: 2
+          example: HR Portal Modernization
+        projectCode:
+          type: string
+          example: PRJ001
+        description:
+          type: string
+          maxLength: 1000
+          example: Upgrade internal employee onboarding workflows
+        startDate:
+          type: string
+          format: date
+          example: "2026-01-15"
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-06-30"
+        status:
+          type: string
+          enum: [Planning, Active, On Hold, Completed, Cancelled]
+          default: Planning
+        priority:
+          type: string
+          enum: [Low, Medium, High]
+          default: Medium
+        department:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c01
+        manager:
+          type: string
+          nullable: true
+          description: Employee ObjectId belonging to the selected department
+          example: 665f1a2b3c4d5e6f7a8b9c02
+        teamMembers:
+          type: array
+          items:
+            type: string
+          description: Array of Employee ObjectIds belonging to the selected department
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        projectName:
+          type: string
+        projectCode:
+          type: string
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          enum: [Planning, Active, On Hold, Completed, Cancelled]
+        priority:
+          type: string
+          enum: [Low, Medium, High]
+        department:
+          type: string
+        manager:
+          type: string
+          nullable: true
+        teamMembers:
+          type: array
+          items:
+            type: string
+
+    AssignProjectManagerRequest:
+      type: object
+      required: [manager]
+      properties:
+        manager:
+          type: string
+          description: Employee ObjectId belonging to the project's department
+          example: 665f1a2b3c4d5e6f7a8b9c02
+
+    AddProjectTeamRequest:
+      type: object
+      description: Provide either employeeId or employeeIds (must be direct reports in the project department)
+      properties:
+        employeeId:
+          type: string
+          example: 665f1a2b3c4d5e6f7a8b9c05
+        employeeIds:
+          type: array
+          items:
+            type: string
+
+    UpdateProjectStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Planning, Active, On Hold, Completed, Cancelled]
+          example: Active
+
+paths:
+  /api/auth/create-admin:
+    post:
+      tags: [Authentication]
+      summary: Initial setup - Create Admin account
+      description: Creates the initial Admin account. Fails with 403 once an Admin already exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAdminRequest'
+      responses:
+        '201':
+          description: Admin account created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Missing or invalid fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Admin account already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Public employee self-registration
+      description: Registers a new employee user account (admin and manager roles cannot self-register).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterEmployeeRequest'
+      responses:
+        '201':
+          description: Employee registered successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AuthResponse'
+                  - type: object
+                    properties:
+                      employee:
+                        $ref: '#/components/schemas/Employee'
+        '400':
+          description: Validation error or missing employee fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Non-employee self-registration attempted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Specified department or manager not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: User or linked employee account already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login for Admin, Manager, or Employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Missing email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get logged-in user details
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Authenticated user details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Missing, invalid, or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/employees:
+    post:
+      tags: [Employees]
+      summary: Create Employee or Manager (Admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployeeRequest'
+      responses:
+        '201':
+          description: Employee created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  employee:
+                    $ref: '#/components/schemas/Employee'
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Department or manager not found
+
+    get:
+      tags: [Employees]
+      summary: Get all employees (Admin) or team employees (Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: department
+          schema:
+            type: string
+          description: Filter by Department ObjectId
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [Active, Inactive]
+          description: Filter by employee status
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Search by employeeId, name, email, or designation
+      responses:
+        '200':
+          description: List of employees
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  employees:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Employee'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin or Manager role required)
+
+  /api/employees/{id}:
+    get:
+      tags: [Employees]
+      summary: Get employee details with role-based access restrictions
+      description: >
+        Admin can view any employee. Manager can view their own profile or direct reports.
+        Employee can view only their own profile.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Employee ObjectId
+      responses:
+        '200':
+          description: Employee details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employee:
+                    $ref: '#/components/schemas/Employee'
+        '400':
+          description: Invalid employee ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for this employee record
+        '404':
+          description: Employee not found
+
+    put:
+      tags: [Employees]
+      summary: Update employee details (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Employee ObjectId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmployeeRequest'
+      responses:
+        '200':
+          description: Employee updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  employee:
+                    $ref: '#/components/schemas/Employee'
+        '400':
+          description: Validation error or invalid ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Employee, department, or manager not found
+
+    delete:
+      tags: [Employees]
+      summary: Delete employee and linked user account (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Employee ObjectId
+      responses:
+        '200':
+          description: Employee and linked user account deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '400':
+          description: Invalid employee ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Employee not found
+
+  /api/departments:
+    post:
+      tags: [Departments]
+      summary: Create department (Admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepartmentRequest'
+      responses:
+        '201':
+          description: Department created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  department:
+                    $ref: '#/components/schemas/Department'
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '409':
+          description: Department name already exists
+
+    get:
+      tags: [Departments]
+      summary: Get departments based on role
+      description: Admin views all departments. Manager and Employee view only their own department.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of accessible departments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  departments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Department'
+        '401':
+          description: Unauthorized
+
+  /api/departments/{id}:
+    get:
+      tags: [Departments]
+      summary: Get department details based on role
+      description: Admin can view any department. Manager and Employee can view only their own department.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Department ObjectId
+      responses:
+        '200':
+          description: Department details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  department:
+                    $ref: '#/components/schemas/Department'
+        '400':
+          description: Invalid department ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (can only view own department)
+        '404':
+          description: Department not found
+
+    put:
+      tags: [Departments]
+      summary: Update department (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Department ObjectId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDepartmentRequest'
+      responses:
+        '200':
+          description: Department updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  department:
+                    $ref: '#/components/schemas/Department'
+        '400':
+          description: Validation error or manager does not belong to this department
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Department not found
+
+  /api/projects:
+    post:
+      tags: [Projects]
+      summary: Create a project and assign a manager (Admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          description: Validation error or department mismatch
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Department, manager, or team member not found
+        '409':
+          description: Duplicate projectCode
+
+    get:
+      tags: [Projects]
+      summary: View all projects (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: department
+          schema:
+            type: string
+          description: Filter by Department ObjectId
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [Planning, Active, On Hold, Completed, Cancelled]
+        - in: query
+          name: priority
+          schema:
+            type: string
+            enum: [Low, Medium, High]
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of all projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+
+  /api/projects/my-projects:
+    get:
+      tags: [Projects]
+      summary: View assigned projects (Admin, Manager, Employee)
+      description: >
+        Admin views all projects. Manager views projects assigned to them.
+        Employee views projects where they are a team member.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of assigned projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+        '401':
+          description: Unauthorized
+
+  /api/projects/{id}:
+    get:
+      tags: [Projects]
+      summary: View project details with role-based restrictions
+      description: >
+        Admin can view any project. Manager can view projects assigned to them.
+        Employee can view projects they are assigned to.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          description: Invalid project ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for this project
+        '404':
+          description: Project not found
+
+    put:
+      tags: [Projects]
+      summary: Update project details (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          description: Validation error or department mismatch
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Project, department, or employee not found
+
+    delete:
+      tags: [Projects]
+      summary: Delete project (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project deleted successfully
+        '400':
+          description: Invalid project ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Project not found
+
+  /api/projects/{id}/assign-manager:
+    patch:
+      tags: [Projects]
+      summary: Assign or change project manager (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignProjectManagerRequest'
+      responses:
+        '200':
+          description: Project manager assigned successfully
+        '400':
+          description: Invalid ID or manager does not belong to project department
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Project or manager employee not found
+
+  /api/projects/{id}/status:
+    patch:
+      tags: [Projects]
+      summary: Update project status (Admin or assigned Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectStatusRequest'
+      responses:
+        '200':
+          description: Project status updated successfully
+        '400':
+          description: Validation error or invalid status
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin or assigned Manager required)
+        '404':
+          description: Project not found
+
+  /api/projects/{id}/team:
+    get:
+      tags: [Projects]
+      summary: View project team (Admin or assigned Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project team details
+        '400':
+          description: Invalid project ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin or assigned Manager required)
+        '404':
+          description: Project not found
+
+    post:
+      tags: [Projects]
+      summary: Add employees to project team (Assigned Manager only)
+      description: >
+        Manager can add only employees who report directly to them and belong to the
+        project's department. Duplicate assignments are rejected.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddProjectTeamRequest'
+      responses:
+        '200':
+          description: Team member(s) added successfully
+        '400':
+          description: Invalid ID, department mismatch, or duplicate in payload
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (not assigned manager or employee does not report to manager)
+        '404':
+          description: Project or employee not found
+        '409':
+          description: Employee is already assigned to this project
+
+  /api/projects/{id}/team/{employeeId}:
+    delete:
+      tags: [Projects]
+      summary: Remove employee from project team (Assigned Manager only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Team member removed successfully
+        '400':
+          description: Invalid project or employee ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (assigned Manager required)
+        '404':
+          description: Project or team member not found
+
+    delete:
+      tags: [Departments]
+      summary: Delete department (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Department ObjectId
+      responses:
+        '200':
+          description: Department deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '400':
+          description: Invalid ID or department still has assigned employees
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Department not found
+
+  /api/projects:
+    post:
+      tags: [Projects]
+      summary: Create a project and assign a manager (Admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          description: Validation error or department mismatch
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Department, manager, or team member not found
+        '409':
+          description: Duplicate projectCode
+
+    get:
+      tags: [Projects]
+      summary: View all projects (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: department
+          schema:
+            type: string
+          description: Filter by Department ObjectId
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [Planning, Active, On Hold, Completed, Cancelled]
+        - in: query
+          name: priority
+          schema:
+            type: string
+            enum: [Low, Medium, High]
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of all projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+
+  /api/projects/my-projects:
+    get:
+      tags: [Projects]
+      summary: View assigned projects (Admin, Manager, Employee)
+      description: >
+        Admin views all projects. Manager views projects assigned to them.
+        Employee views projects where they are a team member.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of assigned projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+        '401':
+          description: Unauthorized
+
+  /api/projects/{id}:
+    get:
+      tags: [Projects]
+      summary: View project details with role-based restrictions
+      description: >
+        Admin can view any project. Manager can view projects assigned to them.
+        Employee can view projects they are assigned to.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          description: Invalid project ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden for this project
+        '404':
+          description: Project not found
+
+    put:
+      tags: [Projects]
+      summary: Update project details (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          description: Validation error or department mismatch
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Project, department, or employee not found
+
+    delete:
+      tags: [Projects]
+      summary: Delete project (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project deleted successfully
+        '400':
+          description: Invalid project ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Project not found
+
+  /api/projects/{id}/assign-manager:
+    patch:
+      tags: [Projects]
+      summary: Assign or change project manager (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignProjectManagerRequest'
+      responses:
+        '200':
+          description: Project manager assigned successfully
+        '400':
+          description: Invalid ID or manager does not belong to project department
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin role required)
+        '404':
+          description: Project or manager employee not found
+
+  /api/projects/{id}/status:
+    patch:
+      tags: [Projects]
+      summary: Update project status (Admin or assigned Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectStatusRequest'
+      responses:
+        '200':
+          description: Project status updated successfully
+        '400':
+          description: Validation error or invalid status
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin or assigned Manager required)
+        '404':
+          description: Project not found
+
+  /api/projects/{id}/team:
+    get:
+      tags: [Projects]
+      summary: View project team (Admin or assigned Manager)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project team details
+        '400':
+          description: Invalid project ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Admin or assigned Manager required)
+        '404':
+          description: Project not found
+
+    post:
+      tags: [Projects]
+      summary: Add employees to project team (Assigned Manager only)
+      description: >
+        Manager can add only employees who report directly to them and belong to the
+        project's department. Duplicate assignments are rejected.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddProjectTeamRequest'
+      responses:
+        '200':
+          description: Team member(s) added successfully
+        '400':
+          description: Invalid ID, department mismatch, or duplicate in payload
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (not assigned manager or employee does not report to manager)
+        '404':
+          description: Project or employee not found
+        '409':
+          description: Employee is already assigned to this project
+
+  /api/projects/{id}/team/{employeeId}:
+    delete:
+      tags: [Projects]
+      summary: Remove employee from project team (Assigned Manager only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Team member removed successfully
+        '400':
+          description: Invalid project or employee ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (assigned Manager required)
+        '404':
+          description: Project or team member not found
